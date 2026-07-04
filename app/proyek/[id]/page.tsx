@@ -6,8 +6,16 @@ import {
   logProyek,
   milestoneProyek,
   pengeluaranProyek,
+  dokumenProyek,
 } from "@/lib/proyek";
-import { PERAN, STATUS, type PeranKey, type StatusKey } from "@/lib/constants";
+import {
+  PERAN,
+  STATUS,
+  JENIS_DOKUMEN,
+  type PeranKey,
+  type StatusKey,
+  type JenisDokumenKey,
+} from "@/lib/constants";
 import {
   setujuiAnggota,
   tolakAnggota,
@@ -19,6 +27,7 @@ import {
   hapusPengeluaran,
   tambahKomentar,
   hapusKomentar,
+  hapusDokumen,
 } from "../actions";
 import { StatusSelect } from "./status-select";
 
@@ -84,10 +93,11 @@ export default async function HalamanProyek({
   const utama = keanggotaan.peran === "PENELITI_UTAMA";
   const bisaTulis = utama || keanggotaan.peran === "PENELITI";
   // Query independen dijalankan paralel agar lebih cepat (1 putaran, bukan 4).
-  const [log, milestones, pengeluaran, anggota] = await Promise.all([
+  const [log, milestones, pengeluaran, dokumen, anggota] = await Promise.all([
     logProyek(id),
     milestoneProyek(id),
     pengeluaranProyek(id),
+    dokumenProyek(id),
     utama
       ? anggotaProyek(id)
       : Promise.resolve([] as Awaited<ReturnType<typeof anggotaProyek>>),
@@ -125,6 +135,64 @@ export default async function HalamanProyek({
           {labelPeran(keanggotaan.peran)}
         </span>
       </div>
+
+      {/* ===== Dokumen ===== */}
+      <section className="mt-8">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Dokumen</h2>
+          {bisaTulis && (
+            <Link
+              href={`/proyek/${id}/dokumen/baru`}
+              className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background hover:opacity-90"
+            >
+              + Tambah dokumen
+            </Link>
+          )}
+        </div>
+
+        {dokumen.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-black/15 p-6 text-center text-sm text-zinc-500 dark:border-white/20">
+            Belum ada dokumen (mis. proposal, perbaikan).
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {dokumen.map((d) => (
+              <li
+                key={d.id}
+                className="flex items-center gap-3 rounded-lg border border-black/10 p-3 dark:border-white/15"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{d.nama}</p>
+                  <p className="text-xs text-zinc-500">
+                    <span className="rounded-full bg-black/[.05] px-2 py-0.5 dark:bg-white/[.08]">
+                      {JENIS_DOKUMEN[d.jenis as JenisDokumenKey] ?? d.jenis}
+                    </span>{" "}
+                    · {fmtTanggal(d.createdAt)}
+                  </p>
+                </div>
+                <div className="ml-auto flex shrink-0 items-center gap-3">
+                  <a
+                    href={d.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    🔗 Buka
+                  </a>
+                  {utama && (
+                    <form action={hapusDokumen}>
+                      <input type="hidden" name="dokumenId" value={d.id} />
+                      <button className="text-sm text-red-600 hover:underline dark:text-red-400">
+                        Hapus
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {/* ===== Ringkasan progres ===== */}
       {totalM > 0 && (

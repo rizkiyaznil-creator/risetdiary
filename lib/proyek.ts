@@ -72,3 +72,11 @@ export const pengeluaranProyek = cache(async (proyekId: string) => {
     orderBy: [{ tanggal: "desc" }, { createdAt: "desc" }],
   });
 });
+
+// Dokumen penting proyek (proposal, perbaikan, dll) — link cloud.
+export const dokumenProyek = cache(async (proyekId: string) => {
+  return prisma.dokumen.findMany({
+    where: { proyekId },
+    orderBy: [{ createdAt: "desc" }],
+  });
+});

@@ -372,3 +372,45 @@ export async function hapusKomentar(formData: FormData) {
   await prisma.komentar.delete({ where: { id: komentarId } });
   revalidatePath(`/proyek/${komentar.log.proyekId}`);
 }
+
+// ===== Dokumen (proposal, perbaikan, dll — link cloud) =====
+
+const JENIS_DOKUMEN_VALID = ["PROPOSAL", "PERBAIKAN", "LAINNYA"];
+
+export async function tambahDokumen(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { userId } = await verifikasiSesi();
+  const proyekId = String(formData.get("proyekId") ?? "");
+  // Menambah: peneliti (utama + anggota).
+  if (!(await keanggotaanPenulis(proyekId, userId)))
+    return { error: "Kamu tidak berhak menambah dokumen." };
+
+  const nama = String(formData.get("nama") ?? "").trim();
+  const jenis = String(formData.get("jenis") ?? "LAINNYA");
+  const link = String(formData.get("link") ?? "").trim();
+
+  if (!nama) return { error: "Nama dokumen wajib diisi." };
+  if (nama.length > 150) return { error: "Nama terlalu panjang." };
+  if (!JENIS_DOKUMEN_VALID.includes(jenis))
+    return { error: "Jenis dokumen tidak valid." };
+  if (!link) return { error: "Link dokumen wajib diisi." };
+  if (!/^https?:\/\//i.test(link))
+    return { error: "Link harus diawali http:// atau https://" };
+  if (link.length > 500) return { error: "Link terlalu panjang." };
+
+  await prisma.dokumen.create({ data: { proyekId, nama, jenis, link } });
+  redirect(`/proyek/${proyekId}`);
+}
+
+export async function hapusDokumen(formData: FormData) {
+  const { userId } = await verifikasiSesi();
+  const dokumenId = String(formData.get("dokumenId") ?? "");
+  const d = await prisma.dokumen.findUnique({ where: { id: dokumenId } });
+  if (!d) return;
+  // Menghapus: hanya peneliti utama.
+  if (!(await keanggotaanUtama(d.proyekId, userId))) return;
+  await prisma.dokumen.delete({ where: { id: dokumenId } });
+  revalidatePath(`/proyek/${d.proyekId}`);
+}
