@@ -36,3 +36,12 @@ export const KATEGORI_PENGELUARAN_DEFAULT = [
   "Publikasi",
   "Lainnya",
 ] as const;
+
+// Jenis dokumen penting proyek (disimpan sebagai link cloud).
+export const JENIS_DOKUMEN = {
+  PROPOSAL: "Proposal",
+  PERBAIKAN: "Perbaikan",
+  LAINNYA: "Lainnya",
+} as const;
+
+export type JenisDokumenKey = keyof typeof JENIS_DOKUMEN;
