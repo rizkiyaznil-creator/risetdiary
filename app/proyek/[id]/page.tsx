@@ -336,26 +336,37 @@ export default async function HalamanProyek({
                   </p>
                 )}
 
-                <div className="mt-2 flex items-center gap-4">
-                  {l.linkBukti && (
-                    <a
-                      href={l.linkBukti}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                {l.linkBukti.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    {l.linkBukti.map((url, i) => (
+                      <a
+                        key={`bukti-${i}`}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-blue-600 hover:underline dark:text-blue-400"
+                      >
+                        🔗 Bukti{l.linkBukti.length > 1 ? ` ${i + 1}` : ""}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {utama && (
+                  <div className="mt-2 flex items-center gap-4">
+                    <Link
+                      href={`/proyek/${id}/log/${l.id}/edit`}
                       className="text-sm text-blue-600 hover:underline dark:text-blue-400"
                     >
-                      🔗 Lihat bukti
-                    </a>
-                  )}
-                  {utama && (
+                      Edit
+                    </Link>
                     <form action={hapusLog}>
                       <input type="hidden" name="logId" value={l.id} />
                       <button className="text-sm text-red-600 hover:underline dark:text-red-400">
                         Hapus
                       </button>
                     </form>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {/* Komentar */}
                 <div className="mt-3 border-t border-black/10 pt-3 dark:border-white/10">

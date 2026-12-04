@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getProyek, milestoneProyek } from "@/lib/proyek";
-import { FormLog } from "./form-log";
+import { tambahLog } from "../../../actions";
+import { FormLog } from "../form-log";
 
 export default async function HalamanTambahLog({
   params,
@@ -32,6 +33,7 @@ export default async function HalamanTambahLog({
       </Link>
       <h1 className="mt-2 mb-6 text-2xl font-semibold">Tambah log kegiatan</h1>
       <FormLog
+        action={tambahLog}
         proyekId={id}
         milestones={milestones.map((m) => ({ id: m.id, nama: m.nama }))}
       />

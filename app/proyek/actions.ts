@@ -128,6 +128,25 @@ export async function resetKode(formData: FormData) {
 
 const STATUS_VALID = ["BELUM", "BERJALAN", "SELESAI"];
 
+// Pisahkan textarea link (satu per baris) jadi array; validasi tiap link.
+function parseLinkBukti(raw: string): { links: string[]; error?: string } {
+  const links = raw
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (links.length > 20) return { links: [], error: "Maksimal 20 link bukti." };
+  for (const l of links) {
+    if (!/^https?:\/\//i.test(l))
+      return {
+        links: [],
+        error: "Setiap link bukti harus diawali http:// atau https://",
+      };
+    if (l.length > 500)
+      return { links: [], error: "Ada link yang terlalu panjang." };
+  }
+  return { links };
+}
+
 // Boleh menulis (log) bila anggota TERVERIFIKASI dan berperan peneliti.
 // Pembimbing hanya boleh melihat. Mengembalikan keanggotaan atau null.
 async function keanggotaanPenulis(proyekId: string, userId: string) {
@@ -160,7 +179,9 @@ export async function tambahLog(
 
   const judul = String(formData.get("judul") ?? "").trim();
   const deskripsi = String(formData.get("deskripsi") ?? "").trim();
-  const linkBukti = String(formData.get("linkBukti") ?? "").trim();
+  const { links: linkBukti, error: errLink } = parseLinkBukti(
+    String(formData.get("linkBukti") ?? ""),
+  );
   const status = String(formData.get("status") ?? "BERJALAN");
   const tanggalStr = String(formData.get("tanggal") ?? "");
   const milestoneId = String(formData.get("milestoneId") ?? "").trim();
@@ -169,8 +190,7 @@ export async function tambahLog(
   if (judul.length > 200 || deskripsi.length > 5000)
     return { error: "Judul atau deskripsi terlalu panjang." };
   if (!STATUS_VALID.includes(status)) return { error: "Status tidak valid." };
-  if (linkBukti && !/^https?:\/\//i.test(linkBukti))
-    return { error: "Link bukti harus diawali http:// atau https://" };
+  if (errLink) return { error: errLink };
   const tanggal = tanggalStr ? new Date(tanggalStr) : new Date();
   if (Number.isNaN(tanggal.getTime()))
     return { error: "Tanggal tidak valid." };
@@ -190,13 +210,64 @@ export async function tambahLog(
       penulisId: userId,
       judul,
       deskripsi: deskripsi || null,
-      linkBukti: linkBukti || null,
+      linkBukti,
       status,
       tanggal,
       milestoneId: milestoneIdFinal,
     },
   });
   redirect(`/proyek/${proyekId}`);
+}
+
+export async function ubahLog(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { userId } = await verifikasiSesi();
+  const logId = String(formData.get("logId") ?? "");
+  const log = await prisma.logKegiatan.findUnique({ where: { id: logId } });
+  if (!log) return { error: "Log tidak ditemukan." };
+  // Hanya peneliti utama yang boleh mengedit.
+  if (!(await keanggotaanUtama(log.proyekId, userId)))
+    return { error: "Hanya peneliti utama yang bisa mengedit log." };
+
+  const judul = String(formData.get("judul") ?? "").trim();
+  const deskripsi = String(formData.get("deskripsi") ?? "").trim();
+  const { links: linkBukti, error: errLink } = parseLinkBukti(
+    String(formData.get("linkBukti") ?? ""),
+  );
+  const status = String(formData.get("status") ?? "BERJALAN");
+  const tanggalStr = String(formData.get("tanggal") ?? "");
+  const milestoneId = String(formData.get("milestoneId") ?? "").trim();
+
+  if (!judul) return { error: "Judul kegiatan wajib diisi." };
+  if (judul.length > 200 || deskripsi.length > 5000)
+    return { error: "Judul atau deskripsi terlalu panjang." };
+  if (!STATUS_VALID.includes(status)) return { error: "Status tidak valid." };
+  if (errLink) return { error: errLink };
+  const tanggal = tanggalStr ? new Date(tanggalStr) : new Date();
+  if (Number.isNaN(tanggal.getTime())) return { error: "Tanggal tidak valid." };
+
+  let milestoneIdFinal: string | null = null;
+  if (milestoneId) {
+    const m = await prisma.milestone.findUnique({ where: { id: milestoneId } });
+    if (!m || m.proyekId !== log.proyekId)
+      return { error: "Milestone tidak valid." };
+    milestoneIdFinal = m.id;
+  }
+
+  await prisma.logKegiatan.update({
+    where: { id: logId },
+    data: {
+      judul,
+      deskripsi: deskripsi || null,
+      linkBukti,
+      status,
+      tanggal,
+      milestoneId: milestoneIdFinal,
+    },
+  });
+  redirect(`/proyek/${log.proyekId}`);
 }
 
 export async function ubahStatusLog(formData: FormData) {
