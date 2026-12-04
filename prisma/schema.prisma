@@ -71,7 +71,7 @@ model LogKegiatan {
   tanggal   DateTime
   judul     String
   deskripsi String?
-  linkBukti String? // URL dokumen bukti, mis. Google Drive
+  linkBukti String[] @default([]) // beberapa URL dokumen bukti (mis. Google Drive)
   status    String   @default("BERJALAN") // BELUM | BERJALAN | SELESAI
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

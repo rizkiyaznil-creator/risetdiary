@@ -56,6 +56,19 @@ export const logProyek = cache(async (proyekId: string) => {
   });
 });
 
+// Satu log untuk halaman edit — hanya bila user anggota terverifikasi proyeknya.
+export const getLog = cache(async (logId: string) => {
+  const sesi = await ambilSesi();
+  if (!sesi?.userId) return null;
+  const log = await prisma.logKegiatan.findUnique({ where: { id: logId } });
+  if (!log) return null;
+  const keanggotaan = await prisma.keanggotaanProyek.findUnique({
+    where: { userId_proyekId: { userId: sesi.userId, proyekId: log.proyekId } },
+  });
+  if (!keanggotaan || keanggotaan.status !== "TERVERIFIKASI") return null;
+  return { log, keanggotaan };
+});
+
 // Daftar milestone sebuah proyek beserta jumlah log yang terkait.
 export const milestoneProyek = cache(async (proyekId: string) => {
   return prisma.milestone.findMany({
